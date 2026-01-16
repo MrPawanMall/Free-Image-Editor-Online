@@ -1,0 +1,561 @@
+<![CDATA[<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free Image Editor Online: Crop, Resize, Filter Photos Online</title>
+    <meta name="description" content="Free Image Editor Online: Edit your images effortlessly with our free online image editor! Crop, resize, apply filters, and more without installing any software. Perfect for quick edits and social media.">
+    <meta name="keywords" content="free image editor, online image editor, photo editor, image editing, crop image, resize image, image filters, web image editor, edit photos online, beginner photo editor">
+    <meta name="author" content="Pawan Mall">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="https://i0.wp.com/webdevservices.in/wp-content/uploads/2023/06/cropped-fav.png" type="image/x-icon">
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class', // Enable class strategy
+        theme: {
+          extend: {
+            // Add custom dark mode colors if needed
+          }
+        }
+      }
+    </script>
+    <!-- Fabric.js via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <!-- Google Material Symbols -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .tool-btn.active {
+            @apply bg-teal-600 text-white; /* Changed to teal */
+        }
+        canvas {
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* New Slider Styles */
+        .slider-section {
+            margin-bottom: 1rem; /* Adjusted spacing */
+        }
+        .label-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem; /* Spacing between label and slider */
+        }
+        .slider-label { /* Renamed from label to avoid conflict */
+            font-weight: 600; /* semibold */
+            font-size: 0.875rem; /* text-sm */
+            color: #374151; /* text-gray-700 */
+        }
+        .dark .slider-label {
+            color: #d1d5db; /* dark:text-gray-300 */
+        }
+        .slider-value { /* Renamed from amount */
+            font-size: 0.875rem; /* text-sm */
+            font-weight: 500; /* medium */
+            color: #1f2937; /* text-gray-800 */
+        }
+        .dark .slider-value {
+            color: #e5e7eb; /* dark:text-gray-200 */
+        }
+        input[type="range"].custom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px; /* Slightly thinner */
+            border-radius: 5px;
+            background: #e5e7eb; /* bg-gray-200 */
+            outline: none;
+            transition: background 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .dark input[type="range"].custom-slider {
+            background: #4b5563; /* dark:bg-gray-600 */
+        }
+        /* Dynamic background fill for slider track */
+        input[type="range"].custom-slider {
+            /* The background will be set dynamically via JS */
+        }
+        input[type="range"].custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px; /* Smaller thumb */
+            height: 16px;
+            border-radius: 50%;
+            background: #14b8a6; /* bg-teal-500 */
+            cursor: pointer;
+            border: 2px solid #ffffff; /* border-white */
+            margin-top: -5px; /* Center thumb vertically */
+        }
+        .dark input[type="range"].custom-slider::-webkit-slider-thumb {
+             background: #0d9488; /* dark:bg-teal-600 */
+             border-color: #374151; /* dark:border-gray-700 */
+        }
+        input[type="range"].custom-slider::-moz-range-thumb { /* Firefox */
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #14b8a6;
+            cursor: pointer;
+            border: 2px solid #ffffff;
+        }
+        .dark input[type="range"].custom-slider::-moz-range-thumb {
+             background: #0d9488;
+             border-color: #374151;
+        }
+        /* Removed range-values class as it's no longer used */
+        /* End New Slider Styles */
+
+        /* Removed Scrollable Filters CSS */
+    </style>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7712219492728016"
+     crossorigin="anonymous"></script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 min-h-screen">
+    <!-- App Loader Overlay -->
+    <div id="app-loader" class="fixed inset-0 bg-gray-100 bg-opacity-90 flex items-center justify-center z-50">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-500"></div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8">
+        <header class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-200">Image Editor</h1>
+            <div class="flex items-center space-x-2">
+                <button id="theme-toggle-btn" title="Toggle Dark/Light Mode" class="p-2 rounded-md bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600">
+                    <span id="theme-icon" class="material-symbols-outlined align-middle">light_mode</span>
+                </button>
+                <button id="fullscreen-toggle-btn" title="Toggle Fullscreen" class="p-2 rounded-md bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600">
+                    <span id="fullscreen-icon" class="material-symbols-outlined align-middle">fullscreen</span>
+                </button>
+                <button id="about-btn" title="About this Editor" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-md dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
+                    About
+                </button>
+            </div>
+        </header>
+
+        <div class="flex flex-col md:flex-row gap-6">
+            <!-- Toolbar -->
+            <div class="w-full md:w-64 bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
+                <div class="space-y-3"> <!-- Reduced spacing -->
+                    <div>
+                        <h2 class="font-semibold mb-2 text-gray-900 dark:text-gray-200">File</h2>
+                        <input type="file" id="image-upload" accept="image/*" class="hidden">
+                        <button id="upload-btn" title="Upload image from your device" class="w-full px-3 py-2 bg-teal-500 text-white rounded hover:bg-teal-600 flex items-center justify-center space-x-2 mb-2">
+                            <span class="material-symbols-outlined">upload_file</span>
+                            <span>Upload File</span>
+                        </button>
+                        <div class="flex space-x-1">
+                            <input type="text" id="image-url-input" placeholder="Or enter image URL" class="flex-grow px-2 py-1 border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 rounded text-sm focus:outline-none focus:ring-1 focus:ring-teal-500">
+                            <button id="load-url-btn" title="Load image from URL" class="px-2 py-1 bg-teal-500 text-white rounded hover:bg-teal-600 text-sm">Load</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="font-semibold mb-2 text-gray-900 dark:text-gray-200">Tools</h2>
+                        <div class="space-y-1"> <!-- Reduced spacing -->
+                            <button id="crop-btn" title="Crop the image" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">crop</span>
+                                <span>Crop</span>
+                            </button>
+                            <button id="resize-btn" title="Resize the image" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">aspect_ratio</span>
+                                <span>Resize</span>
+                            </button>
+                            <button id="rotate-btn" title="Rotate the image" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">rotate_right</span>
+                                <span>Rotate</span>
+                            </button>
+                            <!-- Rotate Buttons (Initially Hidden) -->
+                            <div id="rotate-controls" class="hidden flex space-x-2 pt-2">
+                                <button id="rotate-left-btn" title="Rotate 90 degrees left" class="flex-1 px-2 py-1 bg-gray-300 dark:bg-gray-600 dark:text-gray-200 hover:bg-gray-400 dark:hover:bg-gray-500 rounded text-sm flex items-center justify-center space-x-1">
+                                    <span class="material-symbols-outlined text-base">rotate_left</span>
+                                    <span>Left</span>
+                                </button>
+                                <button id="rotate-right-btn" title="Rotate 90 degrees right" class="flex-1 px-2 py-1 bg-gray-300 dark:bg-gray-600 dark:text-gray-200 hover:bg-gray-400 dark:hover:bg-gray-500 rounded text-sm flex items-center justify-center space-x-1">
+                                    <span class="material-symbols-outlined text-base">rotate_right</span>
+                                    <span>Right</span>
+                                </button>
+                            </div>
+                            <!-- Crop Buttons (Initially Hidden) -->
+                            <div id="crop-controls" class="hidden flex space-x-2 pt-2">
+                                <button id="apply-crop-btn" title="Apply crop selection" class="flex-1 px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded text-sm flex items-center justify-center space-x-1">
+                                    <span class="material-symbols-outlined text-base">check</span>
+                                    <span>Apply</span>
+                                </button>
+                                <button id="cancel-crop-btn" title="Cancel crop" class="flex-1 px-2 py-1 bg-gray-300 dark:bg-gray-600 dark:text-gray-200 hover:bg-gray-400 dark:hover:bg-gray-500 rounded text-sm flex items-center justify-center space-x-1">
+                                    <span class="material-symbols-outlined text-base">close</span>
+                                    <span>Cancel</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="font-semibold mb-2 text-gray-900 dark:text-gray-200">Filters</h2>
+                        <div class="space-y-1"> <!-- Reduced spacing -->
+
+                            <!-- Brightness -->
+                            <button id="brightness-btn" title="Adjust image brightness" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">brightness_6</span>
+                                <span>Brightness</span>
+                            </button>
+                            <div id="brightness-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="brightness-value" class="slider-value">0%</span>
+                                    </div>
+                                    <input type="range" id="brightness-slider" min="-1" max="1" step="0.01" value="0" class="custom-slider">
+                                </div>
+                            </div>
+
+                            <!-- Contrast -->
+                            <button id="contrast-btn" title="Adjust image contrast" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">contrast</span>
+                                <span>Contrast</span>
+                            </button>
+                            <div id="contrast-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="contrast-value" class="slider-value">0%</span>
+                                    </div>
+                                    <input type="range" id="contrast-slider" min="-1" max="1" step="0.01" value="0" class="custom-slider">
+                                </div>
+                            </div>
+
+                            <!-- Saturation -->
+                            <button id="saturation-btn" title="Adjust color saturation" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">filter_vintage</span>
+                                <span>Saturation</span>
+                            </button>
+                            <div id="saturation-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="saturation-value" class="slider-value">0%</span>
+                                    </div>
+                                    <input type="range" id="saturation-slider" min="-1" max="1" step="0.01" value="0" class="custom-slider">
+                                </div>
+                            </div>
+
+                            <!-- Grayscale -->
+                            <button id="grayscale-btn" title="Convert image to grayscale (On/Off)" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">filter_b_and_w</span>
+                                <span>Grayscale</span>
+                            </button>
+                            <div id="grayscale-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="grayscale-value" class="slider-value">0%</span>
+                                    </div>
+                                    <input type="range" id="grayscale-slider" min="0" max="1" step="1" value="0" class="custom-slider"> <!-- Step 1 for on/off -->
+                                </div>
+                            </div>
+
+                            <!-- Blur -->
+                            <button id="blur-btn" title="Apply blur effect" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">blur_on</span>
+                                <span>Blur</span>
+                            </button>
+                            <div id="blur-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="blur-value" class="slider-value">0.00</span>
+                                    </div>
+                                    <input type="range" id="blur-slider" min="0" max="1" step="0.01" value="0" class="custom-slider">
+                                </div>
+                            </div>
+
+                            <!-- Exposure -->
+                            <button id="exposure-btn" title="Adjust image exposure (brightness)" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">exposure</span>
+                                <span>Exposure</span>
+                            </button>
+                            <div id="exposure-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="exposure-value" class="slider-value">0%</span>
+                                    </div>
+                                    <input type="range" id="exposure-slider" min="-1" max="1" step="0.01" value="0" class="custom-slider">
+                                </div>
+                            </div>
+
+                            <!-- Hue Rotate -->
+                            <button id="hue-btn" title="Rotate color hue" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">palette</span>
+                                <span>Hue Rotate</span>
+                            </button>
+                            <div id="hue-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="hue-value" class="slider-value">0°</span>
+                                    </div>
+                                    <input type="range" id="hue-slider" min="-1" max="1" step="0.01" value="0" class="custom-slider">
+                                </div>
+                            </div>
+
+                            <!-- Opacity -->
+                            <button id="opacity-btn" title="Adjust image opacity" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">opacity</span>
+                                <span>Opacity</span>
+                            </button>
+                            <div id="opacity-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="opacity-value" class="slider-value">100%</span>
+                                    </div>
+                                    <input type="range" id="opacity-slider" min="0" max="1" step="0.01" value="1" class="custom-slider">
+                                </div>
+                            </div>
+
+                            <!-- Invert -->
+                            <button id="invert-btn" title="Invert image colors (On/Off)" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">invert_colors</span>
+                                <span>Invert</span>
+                            </button>
+                            <div id="invert-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="invert-value" class="slider-value">0%</span>
+                                    </div>
+                                    <input type="range" id="invert-slider" min="0" max="1" step="1" value="0" class="custom-slider"> <!-- Step 1 for on/off -->
+                                </div>
+                            </div>
+
+                            <!-- Sepia -->
+                            <button id="sepia-btn" title="Apply sepia tone (On/Off)" class="tool-btn w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">camera</span>
+                                <span>Sepia</span>
+                            </button>
+                            <div id="sepia-controls" class="hidden pt-2">
+                                <div class="slider-section">
+                                    <div class="label-wrapper">
+                                        <span id="sepia-value" class="slider-value">0%</span>
+                                    </div>
+                                    <input type="range" id="sepia-slider" min="0" max="1" step="1" value="0" class="custom-slider"> <!-- Step 1 for on/off -->
+                                </div>
+                            </div>
+
+                        </div> <!-- End space-y-1 -->
+                    </div>
+
+                    <div>
+                        <h2 class="font-semibold mb-2 text-gray-900 dark:text-gray-200">Actions</h2>
+                        <div class="space-y-1"> <!-- Reduced spacing -->
+                            <button id="undo-btn" title="Undo last action (Ctrl+Z)" class="w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">undo</span>
+                                <span>Undo</span>
+                            </button>
+                            <button id="redo-btn" title="Redo last undone action (Ctrl+Y)" class="w-full px-2 py-1.5 bg-gray-200 dark:bg-gray-700 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600 rounded flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">redo</span>
+                                <span>Redo</span>
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Export Section -->
+                    <div>
+                        <h2 class="font-semibold mb-2 text-gray-900 dark:text-gray-200">Export</h2>
+                        <div class="space-y-1"> <!-- Reduced spacing -->
+                            <button id="download-btn" title="Download the edited image" class="w-full px-3 py-2 bg-green-500 text-white rounded hover:bg-green-600 flex items-center justify-center space-x-2">
+                                <span class="material-symbols-outlined">download</span>
+                                <span>Download</span>
+                            </button>
+                            <!-- Download Format Selector -->
+                            <div class="mt-2">
+                                <label for="download-format" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Format:</label>
+                                <select id="download-format" name="download-format" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 dark:bg-gray-700 dark:text-gray-200 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
+                                    <option value="png" selected>PNG</option>
+                                    <option value="jpeg">JPEG</option>
+                                    <option value="webp">WebP</option>
+                                </select>
+                            </div>
+                            <!-- Download Quality Slider (Initially Hidden) -->
+                            <div id="quality-controls" class="mt-2 hidden">
+                                <label for="quality-slider" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Quality:</label>
+                                <input type="range" id="quality-slider" min="0.1" max="1" step="0.05" value="0.9" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                <span id="quality-value" class="text-xs text-gray-500 dark:text-gray-400">0.90</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas Area -->
+            <div class="flex-1 bg-white dark:bg-gray-700 p-4 rounded-lg shadow relative">
+                <div id="canvas-container" class="flex justify-center items-center min-h-[500px]">
+                    <canvas id="canvas" width="1000" height="600"></canvas>
+                </div>
+                <!-- Image Upload Loader -->
+                <div id="image-loader" class="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center hidden z-10">
+                    <div class="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-blue-500"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div id="about-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg max-w-md w-full">
+            <h2 class="text-xl font-bold mb-4 dark:text-gray-200">About Image Editor</h2>
+            <p class="mb-4 dark:text-gray-300">Image Editor - Created by Pawan Mall. Visit <a href="https://www.webdevservices.in" class="text-blue-500 hover:underline">www.webdevservices.in</a> for more information or to contact me.</p>
+            <h3 class="font-semibold mb-2">How to use:</h3>
+            <ol class="list-decimal pl-5 space-y-1">
+                <li>Upload an image using the Upload button</li>
+                <li>Select a tool from the toolbar</li>
+                <li>Adjust settings as needed</li>
+                <li>Download your edited image</li>
+            </ol>
+            <button id="close-about" class="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Resize Modal -->
+    <div id="resize-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-white dark:bg-gray-800 p-6 rounded-lg max-w-sm w-full shadow-xl">
+            <h2 class="text-xl font-bold mb-4 dark:text-gray-200">Resize Image</h2>
+            <div class="space-y-3">
+                <div>
+                    <label for="resize-width" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Width (px)</label>
+                    <input type="number" id="resize-width" name="resize-width" min="1" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                </div>
+                <div>
+                    <label for="resize-height" class="block text-sm font-medium text-gray-700">Height (px)</label>
+                    <input type="number" id="resize-height" name="resize-height" min="1" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                </div>
+                <div class="flex items-center">
+                    <input id="resize-aspect-ratio" name="resize-aspect-ratio" type="checkbox" checked class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                    <label for="resize-aspect-ratio" class="ml-2 block text-sm text-gray-900">Maintain aspect ratio</label>
+                </div>
+            </div>
+            <div class="mt-5 sm:mt-6 flex justify-end space-x-3">
+                <button id="cancel-resize-btn" type="button" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300">
+                    Cancel
+                </button>
+                <button id="apply-resize-btn" type="button" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">
+                    Apply
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEO and Documentation Section -->
+    <div class="container mx-auto px-4 py-12">
+        <section id="tool-info" class="mb-12 bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-200 border-b pb-2">About This Image Editor</h2>
+            <p class="text-gray-700 dark:text-gray-300 mb-4">
+                This online image editor provides a suite of tools to quickly modify and enhance your images directly in your browser. Built with modern web technologies like HTML5, Tailwind CSS, and Fabric.js, it offers a user-friendly interface for common editing tasks such as cropping, resizing, rotating, applying filters (brightness, contrast, saturation, grayscale, blur, exposure, hue, opacity, invert, sepia), undo/redo actions, and exporting in various formats (PNG, JPEG, WebP). No software installation is required.
+            </p>
+            <p class="text-gray-700 dark:text-gray-300">
+                Ideal for quick adjustments, social media preparation, or basic photo enhancements without the need for complex desktop software. Enjoy features like dark mode, fullscreen view, and responsive design for a seamless experience on any device.
+            </p>
+        </section>
+
+        <section id="faqs" class="mb-12 bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-200 border-b pb-2">Frequently Asked Questions (FAQs)</h2>
+            <div class="space-y-4">
+                <div>
+                    <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100">Is this image editor free to use?</h3>
+                    <p class="text-gray-700 dark:text-gray-300">Yes, this tool is completely free to use.</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100">Do I need to install any software?</h3>
+                    <p class="text-gray-700 dark:text-gray-300">No, it's a web-based tool. All editing happens directly in your browser.</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100">Are my uploaded images stored on your server?</h3>
+                    <p class="text-gray-700 dark:text-gray-300">No, image processing is done client-side in your browser. Your images are not uploaded or stored on any server.</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100">What image formats can I upload?</h3>
+                    <p class="text-gray-700 dark:text-gray-300">You can upload common image formats like JPEG, PNG, GIF, WebP, and BMP. Browser support may vary slightly.</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100">What formats can I download my edited image in?</h3>
+                    <p class="text-gray-700 dark:text-gray-300">You can download your edited images as PNG, JPEG, or WebP.</p>
+                </div>
+                 <div>
+                    <h3 class="font-semibold text-lg text-gray-900 dark:text-gray-100">Is there a limit to the image file size?</h3>
+                    <p class="text-gray-700 dark:text-gray-300">While there's no hard limit set by the tool, performance may degrade with very large images depending on your browser and device capabilities.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="instructions" class="mb-12 bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-200 border-b pb-2">How to Use the Image Editor</h2>
+            <ol class="list-decimal pl-5 space-y-2 text-gray-700 dark:text-gray-300">
+                <li><strong>Upload Image:</strong> Click the "Upload File" button to select an image from your device, or paste an image URL into the input field and click "Load".</li>
+                <li><strong>Select a Tool:</strong> Choose an editing tool from the left-hand toolbar (e.g., Crop, Resize, Rotate, Filters).</li>
+                <li><strong>Apply Edits:</strong>
+                    <ul class="list-disc pl-5 mt-1 space-y-1">
+                        <li>For tools like Crop or Rotate, follow the on-screen prompts or use the specific controls that appear.</li>
+                        <li>For Filters (Brightness, Contrast, etc.), click the filter button to reveal a slider. Adjust the slider to see the effect in real-time. Click the filter button again to hide the slider. Multiple filters can be active simultaneously.</li>
+                        <li>Use the "Undo" and "Redo" buttons to step back or forward through your changes.</li>
+                    </ul>
+                </li>
+                <li><strong>Download Image:</strong> Once you're satisfied with your edits, select the desired output format (PNG, JPEG, WebP) from the dropdown under the "Export" section. If you choose JPEG or WebP, you can adjust the quality using the slider that appears. Finally, click the "Download" button.</li>
+                <li><strong>Additional Features:</strong> Use the buttons in the top-right header to toggle dark/light mode, enter/exit fullscreen, or view the "About" modal.</li>
+            </ol>
+        </section>
+
+        <section id="tool-documentation" class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800 dark:text-gray-200 border-b pb-2">Tool Documentation</h2>
+            <div class="space-y-6">
+                <div>
+                    <h3 class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-2">File Operations</h3>
+                    <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                        <li><strong>Upload File:</strong> Opens a file dialog to select an image from your computer.</li>
+                        <li><strong>Load URL:</strong> Loads an image from a web URL (ensure CORS policy allows loading).</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-2">Basic Tools</h3>
+                    <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                        <li><strong>Crop:</strong> Click the button to activate crop mode. Drag the corners/edges of the selection box on the canvas. Click "Apply" to confirm or "Cancel" to discard.</li>
+                        <li><strong>Resize:</strong> Opens a modal where you can enter new dimensions (width/height in pixels). Check "Maintain aspect ratio" to preserve proportions automatically. Click "Apply" to resize.</li>
+                        <li><strong>Rotate:</strong> Click the main "Rotate" button to reveal "Left" and "Right" options. Click these to rotate the image 90 degrees counter-clockwise or clockwise, respectively.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-2">Filters</h3>
+                    <p class="text-gray-700 dark:text-gray-300 mb-2">Click a filter button to show its slider. Adjust the slider for real-time preview. Click the button again to hide the slider. Filters are applied via Fabric.js image filters.</p>
+                    <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                        <li><strong>Brightness:</strong> Adjusts the overall lightness or darkness (-100% to +100%).</li>
+                        <li><strong>Contrast:</strong> Increases or decreases the difference between light and dark areas (-100% to +100%).</li>
+                        <li><strong>Saturation:</strong> Adjusts the intensity of colors (-100% to +100%). -100% results in grayscale.</li>
+                        <li><strong>Grayscale:</strong> Converts the image to black and white (On/Off toggle via slider).</li>
+                        <li><strong>Blur:</strong> Applies a Gaussian blur effect (0 to 1, higher means more blur).</li>
+                        <li><strong>Exposure:</strong> Simulates changing the camera exposure (similar to brightness, -100% to +100%).</li>
+                        <li><strong>Hue Rotate:</strong> Shifts all colors around the color wheel (-180° to +180°).</li>
+                        <li><strong>Opacity:</strong> Adjusts the transparency of the image (0% to 100%).</li>
+                        <li><strong>Invert:</strong> Inverts the colors of the image (On/Off toggle via slider).</li>
+                        <li><strong>Sepia:</strong> Applies a reddish-brown sepia tone (On/Off toggle via slider).</li>
+                    </ul>
+                </div>
+                 <div>
+                    <h3 class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-2">Actions</h3>
+                    <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                        <li><strong>Undo (Ctrl+Z):</strong> Reverts the last applied action (crop, resize, filter change, etc.).</li>
+                        <li><strong>Redo (Ctrl+Y):</strong> Re-applies the last undone action.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-2">Export</h3>
+                    <ul class="list-disc pl-5 space-y-1 text-gray-700 dark:text-gray-300">
+                        <li><strong>Download:</strong> Saves the currently edited image to your device.</li>
+                        <li><strong>Format Selector:</strong> Choose between PNG (lossless, supports transparency), JPEG (lossy, good for photos, adjustable quality), or WebP (modern format, good compression, supports transparency, adjustable quality).</li>
+                        <li><strong>Quality Slider:</strong> (Visible for JPEG/WebP) Adjusts the compression level. Lower quality means smaller file size but potentially visible artifacts. Higher quality means larger file size. (0.1 to 1.0).</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </div>
+    <!-- End SEO and Documentation Section -->
+
+    <script src="script.js"></script>
+</body>
+</html>]]>
